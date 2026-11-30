@@ -51,8 +51,8 @@
 @elseif(request()->routeIs('calendar.index'))
     @include('appointments.calendar-details')
 @endif
-<x-dialog id="confirm-action" title="Confirmar ação">
 @if(request()->routeIs('prototype'))
+<x-dialog id="confirm-action" title="Confirmar ação">
     <div class="space-y-4 p-6">
         <p data-confirm-message class="text-sm text-slate-600"></p>
         <label data-cancellation-reason hidden class="block text-sm text-slate-600">Motivo do cancelamento (opcional)<textarea class="input-base mt-2" rows="2"></textarea></label>

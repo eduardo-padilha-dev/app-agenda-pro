@@ -82,7 +82,7 @@ No desktop, a agenda é apresentada como uma grade semanal inspirada no Microsof
 
 No celular, a interface mostra um dia por vez para preservar a legibilidade.
 
-A aplicação será uma PWA instalável. O primeiro escopo da PWA inclui manifesto, ícones, modo `standalone`, cache de arquivos estáticos, aviso de atualização e uma experiência básica sem conexão. Operações que alteram a agenda dependerão da rede e não serão enfileiradas offline, evitando reservas baseadas em dados desatualizados.
+A aplicação é uma PWA instalável. Com os assets compilados, acesse a aplicação em localhost ou via HTTPS e use a opção de instalação de um navegador compatível. A PWA guarda arquivos estáticos versionados, exibe uma página de indisponibilidade sem conexão e avisa quando há uma atualização. Consultas e alterações na agenda dependem da rede.
 
 ## Arquitetura
 
@@ -186,13 +186,16 @@ Para manter o primeiro ciclo enxuto, não fazem parte do MVP:
     npm run build
     ```
 
-4. Inicie o ambiente local:
+4. Para testar em um banco local recém-criado, carregue os dados de demonstração e inicie o servidor:
 
     ```bash
-    composer dev
+    php artisan db:seed --no-interaction
+    php artisan serve --no-interaction
     ```
 
-O script de desenvolvimento usa `php artisan dev`. Para iniciar os processos separadamente, use `php artisan serve` e `npm run dev` em terminais distintos.
+    Abra o endereço mostrado pelo servidor e entre com `test@example.com` e a senha `password`. Use essas credenciais apenas para demonstração local.
+
+Para desenvolver com atualização automática dos assets, use `composer dev` ou execute `php artisan serve` e `npm run dev` em terminais distintos. Para testar a PWA, use o build e rode apenas o servidor Laravel.
 
 Inicie o PostgreSQL antes de executar `composer setup`, que reúne instalação, geração de chave, migrations e build. Use-o na preparação inicial; ele gera uma nova chave mesmo quando já existe um `.env`.
 

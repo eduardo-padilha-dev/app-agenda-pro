@@ -1,3 +1,9 @@
+import { registerPwa } from './pwa';
+
+if (import.meta.env.PROD) {
+    registerPwa(new URL(import.meta.url)).catch(error => console.warn('Falha ao iniciar a PWA.', error));
+}
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const dataElement = $('#prototype-data');
