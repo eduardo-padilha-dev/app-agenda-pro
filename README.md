@@ -1,25 +1,91 @@
 # Agenda Pro
 
-O Agenda Pro é uma aplicação web para estabelecimentos que trabalham com serviços executados por profissionais e atendimentos com hora marcada.
+O Agenda Pro é uma aplicação web para equipes de estabelecimentos que atendem com hora marcada, como estúdios de maquiagem, salões, barbearias e clínicas de estética. O projeto nasceu da necessidade de organizar os atendimentos de um estúdio de maquiagem. Cada instalação atende um estabelecimento e o acesso é restrito à equipe interna.
 
-O projeto nasceu para atender um estúdio de maquiagem, mas seu domínio foi ampliado para também servir a salões, barbearias, clínicas de estética, consultórios e outros prestadores com uma dinâmica de agenda semelhante.
+## Funcionalidades implementadas
 
-## Objetivo do MVP
+- Login e logout da equipe.
+- Cadastro e desativação de clientes, profissionais e serviços.
+- Associação de serviços a profissionais, configuração de disponibilidades semanais e registro de bloqueios pontuais.
+- Criação e reagendamento de atendimentos com um ou mais serviços, cada um com profissional e horário próprios.
+- Prevenção de sobreposições para a cliente e para o profissional.
+- Confirmação, cancelamento, conclusão e registro de não comparecimento.
+- Agenda com filtro por profissional, visão semanal no desktop e visão diária no celular.
 
-Cada instalação do Agenda Pro atenderá um único estabelecimento. O MVP será um sistema interno, usado pela equipe do negócio, sem cadastro público de usuários ou autoagendamento por clientes.
+## Print da agenda
 
-O escopo planejado contempla:
+![Agenda semanal do Agenda Pro com os atendimentos distribuídos por dia e horário](docs/agenda-semanal.png)
 
-- autenticação de usuários internos;
-- cadastro e desativação de clientes, profissionais e serviços;
-- associação entre profissionais e os serviços que executam;
-- disponibilidade semanal individual dos profissionais;
-- bloqueios excepcionais de agenda;
-- agendamentos com múltiplos serviços e profissionais;
-- confirmação, cancelamento, conclusão e registro de não comparecimento;
-- prevenção de conflitos de horário;
-- agenda semanal responsiva;
-- instalação como Progressive Web App (PWA).
+## Módulos da disciplina aplicados
+
+1. **Módulo 5 — Uso de views Blade no Laravel.** A agenda usa o layout compartilhado e renderiza a grade semanal reutilizando a view de cada dia. [View da agenda](resources/views/calendar/index.blade.php)
+2. **Módulo 7 — Forms e validação de requests no Laravel.** O Form Request valida os campos de cada serviço do atendimento. As regras de disponibilidade e de sobreposição são verificadas antes de gravar o agendamento. [Form Request](app/Http/Requests/StoreAppointmentRequest.php) · [Regras de horário](app/Domain/Scheduling/AppointmentConflictChecker.php)
+3. **Módulo 8 — Autenticação de usuários no Laravel.** O login da equipe regenera a sessão após autenticar e o middleware `auth` protege a agenda e os cadastros. [Controller de autenticação](app/Http/Controllers/Auth/AuthController.php) · [Rotas protegidas](routes/web.php)
+4. **Módulo 9 — Migrations e relacionamentos no Laravel.** Chaves estrangeiras vinculam clientes, agendamentos, serviços e profissionais. O relacionamento `hasMany` permite que um agendamento tenha vários itens. [Migration](database/migrations/2026_09_22_000004_create_appointments_tables.php) · [Model de agendamento](app/Models/Appointment.php)
+5. **Módulo 10 — Integridade e integração.** Testes com factories verificam o envio do formulário, a gravação e a exibição do agendamento. Um teste de conflito confirma que o banco não guarda uma reserva parcial. [Testes de criação](tests/Feature/CreateAppointmentTest.php)
+
+## Executar localmente
+
+### Pré-requisitos
+
+- PHP 8.5 com DOM, SimpleXML, XML, XMLWriter e `pdo_pgsql`. Para rodar os testes, habilite também `pdo_sqlite`.
+- Composer 2.
+- Node.js 22.12 ou superior e npm.
+- Docker em execução, com Docker Compose v2 ou superior.
+
+No Ubuntu ou WSL com PHP 8.5 disponível no APT, instale as extensões com:
+
+```bash
+sudo apt install php8.5-xml php8.5-pgsql php8.5-sqlite3
+```
+
+O pacote `php8.5-xml` fornece DOM, SimpleXML, XML e XMLWriter. Se precisar instalar Node.js, confira a versão disponível em `apt-cache policy nodejs` antes de usar o APT.
+
+### Primeira execução
+
+Em um checkout novo, execute os comandos abaixo em Bash (Linux, macOS ou WSL).
+
+```bash
+git clone https://github.com/eduardo-padilha-dev/app-agenda-pro.git
+cd app-agenda-pro
+cp .env.example .env
+composer install --no-interaction
+php artisan key:generate --no-interaction
+docker compose up -d --wait postgres
+php artisan migrate --seed --no-interaction
+npm install --ignore-scripts
+npm run build
+php artisan serve --no-interaction
+```
+
+O [`.env.example`](.env.example) já fornece os valores de desenvolvimento usados pelo Laravel e pelo Docker Compose. Por padrão, o PostgreSQL usa a porta `5432`. Ajuste `BUSINESS_TIMEZONE` no `.env` se o fuso do estabelecimento for diferente de `America/Sao_Paulo`.
+
+Abra o endereço exibido por `php artisan serve` e entre com a **conta de demonstração local** criada pelo seeder.
+
+| Campo | Valor |
+| --- | --- |
+| E-mail | `test@example.com` |
+| Senha | `password` |
+
+O seeder cria clientes fictícios. Para testar o fluxo de agendamento, cadastre um serviço, associe-o a um profissional e configure a disponibilidade semanal desse profissional. Em **Agenda**, clique em **Novo agendamento** e selecione uma cliente, um serviço e um horário livre.
+
+Nas próximas execuções, inicie o PostgreSQL com `docker compose up -d --wait postgres` e rode `php artisan serve --no-interaction`. Se alterar o CSS ou o JavaScript, recompile com `npm run build` ou execute `npm run dev` em outro terminal para receber as alterações durante o desenvolvimento.
+
+### Comandos do banco
+
+```bash
+docker compose up -d --wait postgres  # iniciar e aguardar o banco
+docker compose ps                    # consultar o estado
+docker compose logs postgres         # consultar logs
+docker compose stop postgres         # parar sem remover os dados
+php artisan migrate:status           # consultar migrations
+```
+
+O Laravel continua rodando na máquina e acessa `127.0.0.1`. Se a porta 5432 estiver ocupada, altere `DB_PORT` no `.env`, recrie o serviço com `docker compose up -d --wait postgres` e execute `php artisan config:clear`.
+
+Os dados persistem no volume `postgres_data`. O comando `docker compose down` preserva esse volume; `docker compose down -v` apaga os dados. Credenciais de inicialização só são aplicadas ao criar o volume: alterar a senha no `.env` depois disso exige também alterá-la no PostgreSQL.
+
+O volume é montado em `/var/lib/postgresql`, conforme a [imagem oficial do PostgreSQL 18](https://hub.docker.com/_/postgres).
 
 ## Conceitos do domínio
 
@@ -82,11 +148,9 @@ No desktop, a agenda é apresentada como uma grade semanal inspirada no Microsof
 
 No celular, a interface mostra um dia por vez para preservar a legibilidade.
 
-A aplicação será uma PWA instalável. O primeiro escopo da PWA inclui manifesto, ícones, modo `standalone`, cache de arquivos estáticos, aviso de atualização e uma experiência básica sem conexão. Operações que alteram a agenda dependerão da rede e não serão enfileiradas offline, evitando reservas baseadas em dados desatualizados.
-
 ## Arquitetura
 
-A aplicação usa Laravel com páginas renderizadas no servidor por Blade. Formulários enviam requisições às rotas web, e os controllers retornam views ou redirecionamentos com mensagens e erros de validação. JavaScript será usado conforme necessário para interações da interface, sem uma API REST criada apenas para consumo próprio.
+A aplicação usa Laravel com páginas renderizadas no servidor por Blade. Formulários enviam requisições às rotas web, e os controllers retornam views ou redirecionamentos com mensagens e erros de validação. JavaScript complementa as interações da interface.
 
 ```text
 Blade + HTML/CSS/JavaScript
@@ -102,7 +166,7 @@ Blade + HTML/CSS/JavaScript
 PostgreSQL 18
 ```
 
-O código seguirá uma abordagem de monólito modular pragmático, com quatro limites conceituais:
+O código segue uma abordagem de monólito modular, com quatro áreas:
 
 ```text
 Identity   → autenticação e usuários internos
@@ -138,81 +202,7 @@ Para manter o primeiro ciclo enxuto, não fazem parte do MVP:
 - múltiplas unidades, multiempresa, marketplace ou assinatura SaaS;
 - relatórios avançados, fidelidade, pacotes e avaliações.
 
-## Ambiente de desenvolvimento
-
-### Pré-requisitos
-
-- PHP 8.5 com as extensões exigidas pelas dependências, incluindo `pdo_pgsql` e `pdo_sqlite` (testes);
-- Docker com Docker Compose;
-- Composer 2;
-- Node.js compatível com Vite 8 (22.12+ na linha 22) e npm.
-
-### Configuração inicial
-
-1. Instale as dependências PHP e crie o ambiente, caso `.env` ainda não exista:
-
-    ```bash
-    composer install
-    cp .env.example .env
-    php artisan key:generate
-    ```
-
-2. Configure o banco no `.env` (o `.env.example` já contém estes valores para desenvolvimento):
-
-    ```dotenv
-    DB_CONNECTION=pgsql
-    DB_HOST=127.0.0.1
-    DB_PORT=5432
-    DB_DATABASE=agendapro
-    DB_USERNAME=agendapro
-    DB_PASSWORD=agendapro_dev
-    BUSINESS_TIMEZONE=America/Sao_Paulo
-    ```
-
-    `BUSINESS_TIMEZONE` define o fuso dos bloqueios exibidos e informados nos formulários. Os instantes são armazenados em UTC; a disponibilidade semanal continua representando horários locais recorrentes.
-
-    O `.env` local pode usar uma senha diferente. Laravel e Docker Compose leem a mesma configuração. Inicie o banco e execute as migrations:
-
-    ```bash
-    docker compose up -d --wait postgres
-    php artisan config:clear
-    php artisan migrate
-    ```
-
-3. Instale e compile os assets:
-
-    ```bash
-    npm install --ignore-scripts
-    npm run build
-    ```
-
-4. Inicie o ambiente local:
-
-    ```bash
-    composer dev
-    ```
-
-O script de desenvolvimento usa `php artisan dev`. Para iniciar os processos separadamente, use `php artisan serve` e `npm run dev` em terminais distintos.
-
-Inicie o PostgreSQL antes de executar `composer setup`, que reúne instalação, geração de chave, migrations e build. Use-o na preparação inicial; ele gera uma nova chave mesmo quando já existe um `.env`.
-
-### Comandos do banco
-
-```bash
-docker compose up -d --wait postgres  # iniciar e aguardar o banco
-docker compose ps                    # consultar o estado
-docker compose logs postgres         # consultar logs
-docker compose stop postgres         # parar sem remover os dados
-php artisan migrate:status           # consultar migrations
-```
-
-O Laravel continua rodando na máquina e acessa `127.0.0.1`. Se a porta 5432 estiver ocupada, altere `DB_PORT` no `.env`, recrie o serviço com `docker compose up -d --wait postgres` e execute `php artisan config:clear`.
-
-Os dados persistem no volume `postgres_data`. O comando `docker compose down` preserva esse volume; `docker compose down -v` apaga os dados. Credenciais de inicialização só são aplicadas ao criar o volume: alterar a senha no `.env` depois disso exige também alterá-la no PostgreSQL.
-
-O volume é montado em `/var/lib/postgresql`, conforme a [imagem oficial do PostgreSQL 18](https://hub.docker.com/_/postgres).
-
-### Estrutura atual
+## Estrutura do código
 
 - `routes/web.php`: login, logout, cadastros, disponibilidade semanal, bloqueios, criação, reagendamento, lista e transições de agendamentos, agenda real e pré-visualização do protótipo;
 - `app/Http/Controllers/CalendarController.php`: consulta e prepara agendamentos, bloqueios, disponibilidades e profissionais do período exibido;
@@ -222,7 +212,7 @@ O volume é montado em `/var/lib/postgresql`, conforme a [imagem oficial do Post
 - `resources/js/app.js`: entrada JavaScript;
 - `app/Models/`: models de usuário, cliente, profissional, serviço, disponibilidade, bloqueio, agendamento e item;
 - `app/Enums/AppointmentStatus.php`: status previstos para os agendamentos;
-- `app/Domain/Scheduling/AppointmentConflictChecker.php`: regras de disponibilidade, associação e conflitos usadas pelas futuras operações de agendamento;
+- `app/Domain/Scheduling/AppointmentConflictChecker.php`: regras de disponibilidade, associação e conflitos usadas na criação e no reagendamento;
 - `app/Actions/Scheduling/CreateAppointment.php`: cria agendamentos e itens em uma transação, com bloqueios de concorrência e snapshots dos serviços;
 - `app/Actions/Scheduling/ChangeAppointmentStatus.php`: aplica as transições permitidas e registra o cancelamento;
 - `database/migrations/`: migrations de usuários, cadastros, disponibilidades, bloqueios, agendamentos, cache e filas;
@@ -230,7 +220,7 @@ O volume é montado em `/var/lib/postgresql`, conforme a [imagem oficial do Post
 
 ## Pré-visualização das telas
 
-Com o ambiente iniciado por `composer dev`, acesse `/prototipo` na aplicação local. A navegação inclui login e recuperação de senha, agenda semanal (diária no celular), agendamentos, clientes, profissionais e serviços.
+Com a aplicação em execução, acesse `/prototipo` na aplicação local. A navegação inclui login e recuperação de senha, agenda semanal (diária no celular), agendamentos, clientes, profissionais e serviços.
 
 As views ficam em `resources/views/`, organizadas por tela, com layouts e componentes compartilhados. Os formulários incluem criação e edição, detalhes e reagendamento, disponibilidade semanal e bloqueios. Busca, filtros, navegação e abertura de painéis usam JavaScript simples, sem React ou Inertia.
 
@@ -263,7 +253,9 @@ entender a regra
 → revisar
 ```
 
-## Ordem planejada de implementação
+## Planejamento inicial
+
+Etapas definidas no início do projeto, incluindo itens previstos para versões futuras.
 
 1. autenticação interna;
 2. clientes;
