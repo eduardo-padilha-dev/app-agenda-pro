@@ -11,6 +11,7 @@ O Agenda Pro é uma aplicação web para equipes de estabelecimentos que atendem
 - Prevenção de sobreposições para a cliente e para o profissional.
 - Confirmação, cancelamento, conclusão e registro de não comparecimento.
 - Agenda com filtro por profissional, visão semanal no desktop e visão diária no celular.
+- Instalação como PWA em navegadores compatíveis.
 
 ## Print da agenda
 
@@ -70,6 +71,8 @@ Abra o endereço exibido por `php artisan serve` e entre com a **conta de demons
 O seeder cria clientes fictícios. Para testar o fluxo de agendamento, cadastre um serviço, associe-o a um profissional e configure a disponibilidade semanal desse profissional. Em **Agenda**, clique em **Novo agendamento** e selecione uma cliente, um serviço e um horário livre.
 
 Nas próximas execuções, inicie o PostgreSQL com `docker compose up -d --wait postgres` e rode `php artisan serve --no-interaction`. Se alterar o CSS ou o JavaScript, recompile com `npm run build` ou execute `npm run dev` em outro terminal para receber as alterações durante o desenvolvimento.
+
+Para testar a instalação da PWA, use os assets compilados por `npm run build` e mantenha apenas o servidor Laravel em execução.
 
 ### Comandos do banco
 
@@ -147,6 +150,8 @@ No desktop, a agenda é apresentada como uma grade semanal inspirada no Microsof
 - filtro por profissional e navegação entre semanas.
 
 No celular, a interface mostra um dia por vez para preservar a legibilidade.
+
+A aplicação é uma PWA instalável. Com os assets compilados, acesse a aplicação em localhost ou via HTTPS e use a opção de instalação de um navegador compatível. A PWA guarda arquivos estáticos versionados, exibe uma página de indisponibilidade sem conexão e avisa quando há uma atualização. Consultas e alterações na agenda dependem da rede.
 
 ## Arquitetura
 
